@@ -2,7 +2,11 @@ package aiss.gitminer.controller;
 
 import aiss.gitminer.exception.ProjectNotFoundException;
 import aiss.gitminer.model.Project;
+import aiss.gitminer.model.User;
+import aiss.gitminer.model.Issue;
+import aiss.gitminer.model.Comment;
 import aiss.gitminer.repository.ProjectRepository;
+import aiss.gitminer.repository.UserRepository;
 
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,8 +25,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/gitminer/projects")
@@ -31,6 +39,9 @@ public class ProjectController {
 
     @Autowired
     ProjectRepository repository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Operation(
             summary = "Obtener todos los proyectos",
@@ -61,7 +72,6 @@ public class ProjectController {
         } else {
             paging = PageRequest.of(page, size);
         }
-
 
         Page<Project> pageProject;
         if( name != null) {
@@ -95,18 +105,106 @@ public class ProjectController {
     }
 
     @Operation(
-            summary = "Crear un nuevo proyecto",
-            description = "Crea un nuevo proyecto. Nota: Este endpoint no debe usarse para ingesta completa, use /gitminer/repositories POST.",
-            tags = { "projects", "post" }
+            summary = "Recibir y guardar datos de un repositorio minado (Ingesta)",
+            description = "Recibe un payload con datos de un repositorio (proyecto, commits, issues, comentarios, usuarios) y los guarda en la base de datos.",
+            tags = { "projects", "post", "ingesta" }
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Proyecto creado exitosamente", content = { @Content(schema = @Schema(implementation = Project.class), mediaType = "application/json") }),
-            @ApiResponse(responseCode = "400", description="Solicitud inválida", content = { @Content(schema = @Schema()) })
+            @ApiResponse(responseCode = "201", description = "Datos guardados correctamente", content = { @Content(schema = @Schema(implementation = Project.class), mediaType = "application/json") }),
+            @ApiResponse(responseCode = "400", description="Payload inválido", content = { @Content(schema = @Schema()) })
     })
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public Project create(@Valid @RequestBody Project project) {
-        return repository.save(project);
+    public Project ingestRepositoryData(@Valid @RequestBody Project project) {
+
+        Set<User> allUsersInPayload = new HashSet<>();
+
+        if (project.getIssues() != null) {
+            for (Issue issue : project.getIssues()) {
+                if (issue.getAuthor() != null && issue.getAuthor().getId() != null) {
+                    allUsersInPayload.add(issue.getAuthor());
+                }
+                if (issue.getAssignee() != null && issue.getAssignee().getId() != null) {
+                    allUsersInPayload.add(issue.getAssignee());
+                }
+                if (issue.getComments() != null) {
+                    for (Comment comment : issue.getComments()) {
+                        if (comment.getAuthor() != null && comment.getAuthor().getId() != null) {
+                            allUsersInPayload.add(comment.getAuthor());
+                        }
+                    }
+                }
+            }
+        }
+
+        Map<String, User> uniqueUsers = new HashMap<>();
+
+        for (User user : allUsersInPayload) {
+            if (user.getId() != null && !user.getId().isEmpty()) {
+                Optional<User> existingUser = userRepository.findById(user.getId());
+                if (existingUser.isPresent()) {
+                    uniqueUsers.put(user.getId(), existingUser.get());
+                } else {
+                    User savedUser = userRepository.save(user);
+                    uniqueUsers.put(savedUser.getId(), savedUser);
+                }
+            }
+        }
+
+        if (project.getIssues() != null) {
+            for (Issue issue : project.getIssues()) {
+                if (issue.getAuthor() != null && issue.getAuthor().getId() != null && !issue.getAuthor().getId().isEmpty()) {
+                    User uniqueAuthor = uniqueUsers.get(issue.getAuthor().getId());
+                    if (uniqueAuthor != null) {
+                        issue.setAuthor(uniqueAuthor);
+                    }
+                }
+                if (issue.getAssignee() != null && issue.getAssignee().getId() != null && !issue.getAssignee().getId().isEmpty()) {
+                    User uniqueAssignee = uniqueUsers.get(issue.getAssignee().getId());
+                    if (uniqueAssignee != null) {
+                        issue.setAssignee(uniqueAssignee);
+                    }
+                }
+
+                if (issue.getComments() != null) {
+                    for (Comment comment : issue.getComments()) {
+                        if (comment.getAuthor() != null && comment.getAuthor().getId() != null && !comment.getAuthor().getId().isEmpty()) {
+                            User uniqueAuthor = uniqueUsers.get(comment.getAuthor().getId());
+                            if (uniqueAuthor != null) {
+                                comment.setAuthor(uniqueAuthor);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if (project.getCommits() != null) {
+            for (aiss.gitminer.model.Commit commit : project.getCommits()) {
+                commit.setProject(project);
+            }
+        }
+        if (project.getIssues() != null) {
+            for (Issue issue : project.getIssues()) {
+                issue.setProject(project);
+            }
+        }
+
+        if (project.getIssues() != null) {
+            for (Issue issue : project.getIssues()) {
+                if (issue.getComments() != null) {
+                    for (Comment comment : issue.getComments()) {
+                        comment.setIssue(issue);
+                    }
+                }
+            }
+        }
+
+
+        Project savedProject = repository.save(project);
+
+        return savedProject;
     }
 
     @Operation(
