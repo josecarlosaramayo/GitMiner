@@ -47,6 +47,7 @@ public class IssueController {
                                @Parameter(description = "Tamaño de la página")@RequestParam(defaultValue = "10") int  size,
                                @Parameter(description = "Título del issue")@RequestParam(required = false) String title,
                                @Parameter(description = "Estado del issue")@RequestParam(required = false) String state,
+                               @Parameter(description = "ID del autor del issue")@RequestParam(required = false) String authorId,
                                @Parameter(description = "Orden de clasificación") @RequestParam(required = false) String order) throws IssueNotFoundException {
         Pageable paging;
         Sort sort = null;
@@ -69,6 +70,8 @@ public class IssueController {
             pageIssue = repository.findByTitle(title, paging);
         } else if (state != null) {
             pageIssue = repository.findByState(state, paging);
+        } else if (authorId != null) {
+            pageIssue = repository.findByAuthor_Id(authorId, paging);
         }
         else {
             pageIssue = repository.findAll(paging);

@@ -11,5 +11,6 @@ public interface IssueRepository extends JpaRepository<Issue, String> {
 
     Page<Issue> findByTitle(String title, Pageable pageable);
     Page<Issue> findByState(String state, Pageable pageable);
+    Page<Issue> findByAuthor_Id(String authorId, Pageable pageable);
 
 }

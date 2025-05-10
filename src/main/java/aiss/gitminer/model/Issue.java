@@ -49,11 +49,13 @@ public class Issue {
     @ManyToOne
     @NotNull(message = "The author of the issue cannot be null")
     @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
+    @JsonProperty("author")
     @JsonBackReference("user-issue-author")
     private User author;
 
     @ManyToOne
     @JoinColumn(name = "assignee_id", referencedColumnName = "id")
+    @JsonProperty("assignee")
     @JsonBackReference("user-issue-assignee")
     private User assignee;
 
@@ -62,6 +64,7 @@ public class Issue {
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY, mappedBy = "issue")
     @JsonManagedReference("issue-comment")
+    @JsonProperty("comments")
     private List<Comment> comments = new ArrayList<>();
 
     @ManyToOne

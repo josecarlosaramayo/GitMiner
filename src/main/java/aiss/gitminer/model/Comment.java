@@ -25,6 +25,7 @@ public class Comment {
     @ManyToOne
     @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
     @NotNull(message = "The author cannot be null.")
+    @JsonProperty("author")
     @JsonBackReference("user-comment-author")
     private User author;
 
