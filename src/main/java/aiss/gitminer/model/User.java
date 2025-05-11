@@ -1,6 +1,7 @@
 package aiss.gitminer.model;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -35,15 +36,18 @@ public class User {
 
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY, mappedBy = "author")
-    @JsonManagedReference("user-comment-author")
+
+    @JsonIgnore
     private List<Comment> authoredComments = new ArrayList<>();
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY, mappedBy = "author")
-    @JsonManagedReference("user-issue-author")
+
+    @JsonIgnore
     private List<Issue> authoredIssues = new ArrayList<>();
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY, mappedBy = "assignee")
-    @JsonManagedReference("user-issue-assignee")
+
+    @JsonIgnore
     private List<Issue> assignedIssues = new ArrayList<>();
 
     public User() {

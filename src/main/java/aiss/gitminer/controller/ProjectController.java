@@ -143,8 +143,17 @@ public class ProjectController {
             if (user.getId() != null && !user.getId().isEmpty()) {
                 Optional<User> existingUser = userRepository.findById(user.getId());
                 if (existingUser.isPresent()) {
-                    uniqueUsers.put(user.getId(), existingUser.get());
+
+                    User userToUpdate = existingUser.get();
+                    userToUpdate.setUsername(user.getUsername());
+                    userToUpdate.setName(user.getName());
+                    userToUpdate.setAvatarUrl(user.getAvatarUrl());
+                    userToUpdate.setWebUrl(user.getWebUrl());
+
+                    User savedOrUpdatedUser = userRepository.save(userToUpdate);
+                    uniqueUsers.put(user.getId(), savedOrUpdatedUser);
                 } else {
+
                     User savedUser = userRepository.save(user);
                     uniqueUsers.put(savedUser.getId(), savedUser);
                 }

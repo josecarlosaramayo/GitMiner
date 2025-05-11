@@ -50,13 +50,13 @@ public class Issue {
     @NotNull(message = "The author of the issue cannot be null")
     @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
     @JsonProperty("author")
-    @JsonBackReference("user-issue-author")
+
     private User author;
 
     @ManyToOne
     @JoinColumn(name = "assignee_id", referencedColumnName = "id")
     @JsonProperty("assignee")
-    @JsonBackReference("user-issue-assignee")
+
     private User assignee;
 
     @JsonProperty("votes")
